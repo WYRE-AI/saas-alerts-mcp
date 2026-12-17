@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `@vitest/coverage-v8` to `devDependencies` (matching the installed
   `vitest@^2` major) so `npm run test:coverage` — run by the `Code Quality` CI
   check — no longer fails with `Cannot find dependency '@vitest/coverage-v8'`.
+- Release images are now signed with cosign keyless signing (Sigstore, GitHub OIDC), by digest. The release workflow pin moves to `WYRE-AI/reusable-workflows@4c8ca03`, and the caller grants `actions: read` where it was missing. See "Verifying the image" in the README.
 
 ### Fixed
 
