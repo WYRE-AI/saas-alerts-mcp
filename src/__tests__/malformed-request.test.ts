@@ -8,7 +8,7 @@
  * Regression test for WYREAI-741 (reference fix: halopsa-mcp#113).
  */
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
-import { connect, createServer as createNetServer } from 'node:net';
+import { connect } from 'node:net';
 import type { Server } from 'node:http';
 
 // src/http.ts starts its listener at import time and keeps the server private,
@@ -28,28 +28,22 @@ vi.mock('node:http', async (importOriginal) => {
 
 let port: number;
 
-/** Ask the OS for a free port by briefly binding port 0. */
-function getFreePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const probe = createNetServer();
-    probe.once('error', reject);
-    probe.listen(0, '127.0.0.1', () => {
-      const { port } = probe.address() as { port: number };
-      probe.close(() => resolve(port));
-    });
-  });
-}
-
 beforeAll(async () => {
-  port = await getFreePort();
   process.env.MCP_TRANSPORT = 'http';
-  process.env.MCP_HTTP_PORT = String(port);
+  // Let the listener pick its own port (0) so there is no release/rebind race.
+  process.env.MCP_HTTP_PORT = '0';
   process.env.MCP_HTTP_HOST = '127.0.0.1';
   process.env.MCP_ALLOW_INSECURE_DEV = '1';
   delete process.env.CONDUIT_S2S_SECRET;
   delete process.env.AUTH_MODE;
   await import('../http.js');
   expect(httpServers).toHaveLength(1); // guards the afterAll cleanup below
+  await waitUntilListening(httpServers[0]);
+  const address = httpServers[0].address();
+  if (!address || typeof address === 'string') {
+    throw new Error('HTTP server did not bind a TCP port');
+  }
+  port = address.port;
   await waitForServerReady();
 });
 
@@ -59,6 +53,14 @@ afterAll(async () => {
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+async function waitUntilListening(server: Server): Promise<void> {
+  if (server.listening) return;
+  await new Promise<void>((resolve, reject) => {
+    server.once('listening', () => resolve());
+    server.once('error', reject);
+  });
+}
 
 async function waitForServerReady(): Promise<void> {
   const deadline = Date.now() + 5000;
