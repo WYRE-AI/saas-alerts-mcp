@@ -33,7 +33,7 @@
   "author": "WYRE Technology",
   "license": "Apache-2.0",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@wyre-technology/node-saas-alerts": "^1.0.0"
   },
   "devDependencies": {
